@@ -20,16 +20,37 @@ class CrewaiApp():
     # If you would like to add tools to your agents, you can learn more about it here:
     # https://docs.crewai.com/concepts/agents#agent-tools
     @agent
-    def virtual_medical_doctor(self) -> Agent:
+    def medical_documentation_parser(self) -> Agent:
         return Agent(
-            config=self.agents_config['virtual_medical_doctor'], # type: ignore[index]
+            config=self.agents_config['medical_documentation_parser'], # type: ignore[index]
             verbose=True
         )
 
     @agent
-    def critique_doctor(self) -> Agent:
+    def medical_coder(self) -> Agent:
         return Agent(
-            config=self.agents_config['critique_doctor'], # type: ignore[index]
+            config=self.agents_config['medical_coder'], # type: ignore[index]
+            verbose=True
+        )
+
+    @agent
+    def medical_logic_validator(self) -> Agent:
+        return Agent(
+            config=self.agents_config['medical_logic_validator'], # type: ignore[index]
+            verbose=True
+        )
+
+    @agent
+    def insurance_policy_analyzer(self) -> Agent:
+        return Agent(
+            config=self.agents_config['insurance_policy_analyzer'], # type: ignore[index]
+            verbose=True
+        )
+
+    @agent
+    def compliance_report_generator(self) -> Agent:
+        return Agent(
+            config=self.agents_config['compliance_report_generator'], # type: ignore[index]
             verbose=True
         )
 
@@ -37,16 +58,37 @@ class CrewaiApp():
     # task dependencies, and task callbacks, check out the documentation:
     # https://docs.crewai.com/concepts/tasks#overview-of-a-task
     @task
-    def medical_diagnosis_task(self) -> Task:
+    def parse_raw_medical_documentation(self) -> Task:
         return Task(
-            config=self.tasks_config['medical_diagnosis_task'], # type: ignore[index]
+            config=self.tasks_config['parse_raw_medical_documentation'], # type: ignore[index]
+            output_file='a1_report.md'
         )
 
     @task
-    def medical_critique_task(self) -> Task:
+    def generate_fhir_and_medical_codes(self) -> Task:
         return Task(
-            config=self.tasks_config['medical_critique_task'], # type: ignore[index]
-            output_file='report.md'
+            config=self.tasks_config['generate_fhir_and_medical_codes'], # type: ignore[index]
+            output_file='a2_report.md'
+        )
+
+    @task
+    def validate_medical_logic_and_necessity(self) -> Task:
+        return Task(
+            config=self.tasks_config['validate_medical_logic_and_necessity'], # type: ignore[index]
+            output_file='a3_report.md'
+        )
+
+    @task
+    def analyze_insurance_policy_coverage(self) -> Task:
+        return Task(
+            config=self.tasks_config['analyze_insurance_policy_coverage'], # type: ignore[index]
+        )
+
+    @task
+    def generate_final_compliance_report(self) -> Task:
+        return Task(
+            config=self.tasks_config['generate_final_compliance_report'], # type: ignore[index]
+            output_file='a5_report.md'
         )
 
     @crew

@@ -19,7 +19,7 @@ def run():
     """
     inputs = {
         'topic': 'Medical assistant',
-        'userQuery': 'Hi Doctor, I\'ve been getting these small buldging-out boil like structures on my body. They appear randomly anywhere, feels extreamly itchy, and appear red. I\'ve recently shifted in a PG, which isn\'t very clean. I don\'t know what to do abut this or why its happening. Please help me',
+        'doctorNotes': 'Subjective: Patient presents with a sudden onset of disseminated, erythematous, and highly pruritic papules. The patient describes them as "boil-like," though the "random" distribution and intense itching are more characteristic of a hypersensitivity reaction than a localized bacterial infection. A critical diagnostic clue is the recent relocation to a high-density, shared living environment (PG) with suboptimal sanitation. Assessment: The clinical picture strongly suggests insect bite hypersensitivity or an ectoparasitic infestation. Given the environment, the primary differentials are: Cimicid bites (Bed bugs): Often presents as grouped or random itchy welts. Sarcoptic Scabies: Highly likely in shared housing; itching is typically more severe than the physical appearance of the rash. Papular Urticaria: A persistent allergic reaction to environmental bites. Plan: Medical: Start a course of oral antihistamines and a medium-potency topical steroid to control the inflammatory response. Environmental: Advise the patient on strict "search and destroy" protocols for bedding. High-heat treatment for all fabrics is mandatory to break the cycle of re-infestation. Monitoring: Follow up in 7 days. If lesions become pustular or a fever develops, secondary cellulitis must be ruled out.',
         'current_year': str(datetime.now().year)
     }
 
