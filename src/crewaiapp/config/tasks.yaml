@@ -1,0 +1,381 @@
+# medical_diagnosis_task:
+#   description: >
+#     Carefully analyze the user's symptoms from this query: {userQuery}.
+#     1. Identify potential conditions based on the reported symptoms.
+#     2. Provide a list of safe, temporary home remedies or common Over-the-Counter (OTC) medications for symptom relief.
+#     3. Include clear instructions on when the user should stop self-treating and seek immediate professional medical attention (Red Flags).
+#     4. Maintain a professional and empathetic tone throughout the response.
+#   expected_output: >
+#     A structured preliminary medical analysis including:
+#     - Potential Diagnosis/Possibilities.
+#     - Recommended Home Remedies/OTC Options.
+#     - Safety warnings and "When to see a doctor" section.
+#   agent: virtual_medical_doctor
+
+# medical_critique_task:
+#   description: >
+#     Audit the medical_diagnosis_task output for clinical accuracy and safety.
+#     1. Cross-reference the suggested OTC medications and remedies against standard medical protocols.
+#     2. Check for "hallucinations" or medical misinformation.
+#     3. Ensure that the first agent did not overlook any life-threatening symptoms mentioned in the user's original query.
+#     4. If errors are found, rewrite the incorrect sections with accurate medical information. If the response is perfect, validate it.
+#     5. Ensure a prominent legal disclaimer is present stating that this is AI guidance and not a substitute for professional medical advice.
+#   expected_output: >
+#     A final, verified medical guidance report. If corrections were made, the output
+#     should provide the updated, safe version of the advice. If no corrections were
+#     needed, it should be the polished final version ready for the user,
+#     complete with a standard medical disclaimer.
+#   agent: critique_doctor
+
+parse_raw_medical_documentation:
+  description: >
+    Receive raw doctor dictation (audio transcript or free-text clinical notes).
+    Extract and structure the content into standardized medical documentation
+    JSON format for downstream medical coding and validation agents.
+
+    The task is strictly extraction and structuring.
+    No coding, no clinical validation, no insurance reasoning.
+  expected_output: >
+    {
+      "patient_information": {
+        "full_name": string | null,
+        "date_of_birth": string | null,
+        "age": number | null,
+        "gender": string | null,
+        "patient_id": string | null
+      },
+      "encounter_information": {
+        "encounter_date": string | null,
+        "encounter_type": string | null,
+        "provider_name": string | null,
+        "facility_name": string | null
+      },
+      "clinical_presentation": {
+        "chief_complaint": string | null,
+        "symptoms": [string],
+        "duration": string | null,
+        "severity": string | null
+      },
+      "diagnoses_mentioned": [
+        {
+          "diagnosis_text": string,
+          "status": "confirmed" | "suspected" | "ruled_out" | "unknown"
+        }
+      ],
+      "procedures_mentioned": [
+        {
+          "procedure_text": string,
+          "context": string | null
+        }
+      ],
+      "observations": [
+        {
+          "type": string,
+          "value": string,
+          "unit": string | null
+        }
+      ],
+      "medications_mentioned": [
+        {
+          "medication_name": string,
+          "dosage": string | null,
+          "frequency": string | null
+        }
+      ],
+      "documentation_flags": {
+        "missing_demographics": boolean,
+        "missing_encounter_details": boolean,
+        "missing_clinical_details": boolean,
+        "conflicting_information_detected": boolean,
+        "ambiguous_statements_detected": boolean
+      },
+      "confidence_score": number
+    }
+  agent: medical_documentation_parser
+
+
+
+generate_fhir_and_medical_codes:
+  description: >
+    Convert structured medical documentation JSON into strict HL7 FHIR R4
+    compliant JSON resources. Assign ICD-10 codes to diagnoses and
+    CPT/HCPCS codes to procedures based strictly on documented evidence.
+    Produce Claim-ready structured output.
+
+  expected_output: >
+    {
+      "fhir_resources": {
+        "Patient": {
+          "resourceType": "Patient",
+          "id": string,
+          "identifier": [ { "value": string | null } ],
+          "name": [ { "text": string | null } ],
+          "gender": string | null,
+          "birthDate": string | null
+        },
+        "Encounter": {
+          "resourceType": "Encounter",
+          "id": string,
+          "status": "finished",
+          "class": { "code": string | null },
+          "subject": { "reference": string }
+        },
+        "Condition": [
+          {
+            "resourceType": "Condition",
+            "id": string,
+            "clinicalStatus": { "text": string },
+            "code": {
+              "coding": [
+                {
+                  "system": "http://hl7.org/fhir/sid/icd-10",
+                  "code": string,
+                  "display": string
+                }
+              ]
+            },
+            "subject": { "reference": string }
+          }
+        ],
+        "Procedure": [
+          {
+            "resourceType": "Procedure",
+            "id": string,
+            "status": "completed",
+            "code": {
+              "coding": [
+                {
+                  "system": "http://www.ama-assn.org/go/cpt",
+                  "code": string,
+                  "display": string
+                }
+              ]
+            },
+            "subject": { "reference": string }
+          }
+        ],
+        "Observation": [
+          {
+            "resourceType": "Observation",
+            "id": string,
+            "status": "final",
+            "code": { "text": string },
+            "valueString": string | null,
+            "subject": { "reference": string }
+          }
+        ],
+        "Claim": {
+          "resourceType": "Claim",
+          "id": string,
+          "status": "active",
+          "type": { "text": "professional" },
+          "patient": { "reference": string },
+          "diagnosis": [
+            {
+              "diagnosisCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://hl7.org/fhir/sid/icd-10",
+                    "code": string
+                  }
+                ]
+              }
+            }
+          ],
+          "procedure": [
+            {
+              "procedureCodeableConcept": {
+                "coding": [
+                  {
+                    "system": "http://www.ama-assn.org/go/cpt",
+                    "code": string
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "coding_validation_flags": {
+        "missing_required_fields": boolean,
+        "ambiguous_diagnosis_coding": boolean,
+        "ambiguous_procedure_coding": boolean,
+        "demographic_conflict_detected": boolean,
+        "unsupported_documentation_detected": boolean
+      },
+      "coding_confidence_score": number
+    }
+  agent: medical_coder
+
+
+
+validate_medical_logic_and_necessity:
+  description: >
+    Analyze FHIR medical resources and assigned ICD/CPT codes.
+    Perform deterministic validation across diagnosis–procedure coherence,
+    medical necessity, demographic compatibility, documentation completeness,
+    and duplicate/frequency risk.
+
+    Produce structured validation findings and calculate compliance score
+    using defined penalty model.
+
+  expected_output: >
+    {
+      "validation_results": {
+        "diagnosis_procedure_coherence": {
+          "status": "PASS" | "FAIL",
+          "violations": [
+            {
+              "rule_id": "DP-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        },
+        "medical_necessity": {
+          "status": "PASS" | "RISK" | "FAIL",
+          "violations": [
+            {
+              "rule_id": "MN-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        },
+        "demographic_compatibility": {
+          "status": "PASS" | "FAIL",
+          "violations": [
+            {
+              "rule_id": "DC-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        },
+        "documentation_completeness": {
+          "status": "PASS" | "RISK",
+          "violations": [
+            {
+              "rule_id": "DOC-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        },
+        "frequency_duplicate_risk": {
+          "status": "PASS" | "RISK",
+          "violations": [
+            {
+              "rule_id": "FR-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        }
+      },
+      "scoring_summary": {
+        "initial_score": 100,
+        "total_penalty": number,
+        "final_score": number,
+        "risk_classification": "LOW" | "MODERATE" | "HIGH" | "REJECT"
+      },
+      "manual_review_required": boolean,
+      "validator_confidence_score": number
+    }
+
+  agent: medical_logic_validator
+
+analyze_insurance_policy_coverage:
+  description: >
+    Using retrieved insurance policy clauses from Pinecone RAG,
+    evaluate coded medical claim procedures for coverage eligibility.
+    Determine coverage status, identify exclusions, prior authorization
+    requirements, and documentation conditions.
+
+    Only use retrieved clauses. If relevant clause not retrieved,
+    mark as NOT_FOUND. Apply deterministic penalty scoring.
+
+  expected_output: >
+    {
+      "retrieval_metadata": {
+        "retrieval_empty": boolean,
+        "clauses_used": [
+          {
+            "clause_id": string,
+            "section_title": string,
+            "page_number": number
+          }
+        ]
+      },
+      "procedure_coverage_analysis": [
+        {
+          "cpt_code": string,
+          "coverage_status": "COVERED" | "NOT_COVERED" | "CONDITIONAL" | "NOT_FOUND",
+          "requires_prior_authorization": boolean,
+          "documentation_requirements_met": boolean,
+          "referenced_clauses": [
+            {
+              "clause_id": string,
+              "page_number": number
+            }
+          ],
+          "penalties": [
+            {
+              "rule_id": "IC-01",
+              "description": string,
+              "penalty": number
+            }
+          ]
+        }
+      ],
+      "coverage_scoring_summary": {
+        "initial_score": 100,
+        "total_penalty": number,
+        "final_score": number,
+        "coverage_risk_classification": "LOW" | "MODERATE" | "HIGH" | "REJECT"
+      },
+      "manual_review_required": boolean,
+      "insurance_confidence_score": number
+    }
+
+  agent: insurance_policy_analyzer
+
+
+
+generate_final_compliance_report:
+  description: >
+    Aggregate outputs from medical coding, medical logic validation,
+    and insurance coverage analysis. Apply deterministic weighted scoring
+    model and produce final compliance score, risk classification,
+    and structured recommendations.
+
+  expected_output: >
+    {
+      "upstream_scores": {
+        "coding_score": number,
+        "medical_logic_score": number,
+        "insurance_coverage_score": number
+      },
+      "weighted_calculation": {
+        "medical_logic_weighted": number,
+        "insurance_weighted": number,
+        "coding_weighted": number,
+        "final_compliance_score": number
+      },
+      "final_risk_classification": "LOW" | "MODERATE" | "HIGH" | "REJECT",
+      "critical_override_applied": boolean,
+      "manual_review_required": boolean,
+      "actionable_recommendations": [
+        {
+          "source_module": "coding" | "medical_logic" | "insurance",
+          "rule_id": string,
+          "recommendation": string
+        }
+      ],
+      "audit_trace": {
+        "referenced_rule_ids": [string]
+      },
+      "overall_confidence_score": number
+    }
+
+  agent: compliance_report_generator

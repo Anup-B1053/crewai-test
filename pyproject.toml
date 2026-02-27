@@ -1,0 +1,30 @@
+[project]
+name = "Crewaiapp"
+version = "0.1.0"
+description = "Crewaiapp using crewAI"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "apscheduler>=3.11.2",
+    "crewai[tools]==1.9.3",
+    "fastapi>=0.131.0",
+    "fastapi-sso>=0.21.0",
+    "litellm>=1.75.3",
+    "ollama>=0.6.1",
+    "pydantic[email]>=2.11.10",
+]
+
+[project.scripts]
+Crewaiapp = "Crewaiapp.main:run"
+run_crew = "Crewaiapp.main:run"
+train = "Crewaiapp.main:train"
+replay = "Crewaiapp.main:replay"
+test = "Crewaiapp.main:test"
+run_with_trigger = "Crewaiapp.main:run_with_trigger"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.crewai]
+type = "crew"
