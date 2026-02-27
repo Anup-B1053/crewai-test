@@ -30,11 +30,12 @@
 ```
 
 
-## 📋 Detailed Implementation Plan
+### **Agent 1: MEDICAL DOCUMENTATION PARSER**
 
-### **Phase 1: Intake Engine**
-
-**Objective:** Convert doctor inputs into structured data
+**Objective:** C
+- Convert raw doctor dictations into structured data (audio transcript or text notes)
+- Parse clinical information (symptoms, diagnoses, treatments, procedures)
+- Flag missing critical details (severity, laterality, comorbidities, etc.)
 
 **Tasks:**
 1. **Audio Processing:**
