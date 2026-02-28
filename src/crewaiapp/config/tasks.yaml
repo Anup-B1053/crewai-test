@@ -287,7 +287,8 @@ validate_medical_logic_and_necessity:
 
 analyze_insurance_policy_coverage:
   description: >
-    Using retrieved insurance policy clauses from Pinecone RAG,
+    Using the policy_clause_retriever tool to retrieve relevant insurance
+    policy clauses from the vector store,
     evaluate coded medical claim procedures for coverage eligibility.
     Determine coverage status, identify exclusions, prior authorization
     requirements, and documentation conditions.
